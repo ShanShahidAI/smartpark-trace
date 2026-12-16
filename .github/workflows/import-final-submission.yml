@@ -1,0 +1,170 @@
+name: Extract verified final SmartPark submission
+on:
+  push:
+    branches: [cleanup/smartpark-final-20261216]
+    paths: ['.github/workflows/import-final-submission.yml']
+permissions:
+  contents: write
+jobs:
+  import-final:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Install archive reader
+        run: |
+          if ! command -v unrar >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y unrar
+          fi
+      - name: Extract only selected source and submission files
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import pathlib, subprocess, tempfile, shutil, zlib, os
+          root = pathlib.Path.cwd()
+          archive = root / 'DSA Project Smart Park Trace_72373_72775_72387.rar'
+          prefix = 'DSA Project Smart Park Trace_72373_72775_72387/'
+          webprefix = prefix + 'Project Website/Smart Park Trace DSA Project/72373_72775_72387/'
+          docs = {
+              '72373_72775_72387_AI_Disclosure.pdf': ('ai-disclosure.pdf', 41384, 2660161859),
+              '72373_72775_72387_Approved Proposal.pdf': ('approved-proposal.pdf', 425541, 157072384),
+              '72373_72775_72387_Presentation.pptx': ('presentation.pptx', 783076, 3363963816),
+              '72373_72775_72387_Report.pdf': ('project-report.pdf', 62478, 1652540056),
+          }
+          explicit = {prefix+'Documentation/'+name: ('Documentation/'+dest, size, crc) for name,(dest,size,crc) in docs.items()}
+          explicit[prefix+'Project CPP/Smart Park Trace Project.cpp'] = ('Standalone_CPP/SmartPark.cpp',75875,3967522553)
+          webfiles = {
+              'FullStack_Web/compile_bridge.bat','FullStack_Web/detect_cpp_compiler.bat',
+              'FullStack_Web/requirements.txt','FullStack_Web/run_smartpark.bat','FullStack_Web/setup_windows.bat',
+              'FullStack_Web/vendor/FONT_AWESOME_LICENSE.txt','FullStack_Web/README.md',
+              'run_website.bat','setup_website.bat','Previews/desktop_ccp.png','Previews/mobile_ccp.png',
+              'Testing/browser_smoke.py','Testing/run_ccp_tests.py',
+          }
+          names = subprocess.check_output(['unrar','lb','-p-',str(archive)],text=True).splitlines()
+          selected = dict(explicit)
+          for name in names:
+              if not name.startswith(webprefix): continue
+              rel = name[len(webprefix):]
+              pp = pathlib.PurePosixPath(rel)
+              if pp.is_absolute() or '..' in pp.parts: raise RuntimeError('Invalid archive path')
+              if rel in webfiles or (len(pp.parts)==3 and pp.parts[0]=='FullStack_Web' and ((pp.parts[1]=='backend' and pp.suffix in {'.cpp','.h','.inc'}) or (pp.parts[1]=='frontend' and pp.suffix in {'.html','.css','.js'}) or (pp.parts[1]=='server' and pp.suffix=='.py'))):
+                  selected[name] = (rel,None,None)
+          if len(selected)!=73:
+              raise RuntimeError(f'Expected 73 selected files, got {len(selected)}')
+          with tempfile.TemporaryDirectory() as tmp:
+              out=pathlib.Path(tmp)
+              for name,(dest,size,crc) in selected.items():
+                  data=subprocess.check_output(['unrar','p','-inul','-p-',str(archive),name])
+                  if size is not None and (len(data)!=size or zlib.crc32(data)!=crc):
+                      raise RuntimeError('Archive verification failed: '+dest)
+                  path=out/dest
+                  path.parent.mkdir(parents=True,exist_ok=True)
+                  path.write_bytes(data)
+              for p in ('Standalone_CPP/data','FullStack_Web/data'):
+                  d=out/p
+                  d.mkdir(parents=True,exist_ok=True)
+                  (d/'.gitkeep').touch()
+              (out/'.gitignore').write_text('''# Build output and local state
+          *.exe
+          *.obj
+          *.o
+          *.out
+          *.pdb
+          *.dll
+          *.so
+          *.a
+          build/
+          .venv/
+          venv/
+          __pycache__/
+          *.py[cod]
+          .pytest_cache/
+          .env
+          .env.*
+          !.env.example
+          *.sqlite
+          *.sqlite3
+          *.db
+          admin_web.json
+          admin_console.cfg
+          .web_session_secret
+          cpp_state.txt
+          web_cpp_state.txt
+          parking_rates.txt
+          **/data/*
+          !**/data/.gitkeep
+          *.rar
+          *.zip
+          .vscode/
+          .idea/
+          .DS_Store
+          Thumbs.db
+          ''')
+              (out/'run_cpp.bat').write_text('''@echo off
+          setlocal
+          cd /d "%~dp0"
+          if not exist build mkdir build
+          call "FullStack_Web\\detect_cpp_compiler.bat"
+          if errorlevel 1 exit /b 1
+          where g++ >nul 2>nul
+          if not errorlevel 1 (
+            g++ -std=c++17 -O2 -Wall "Standalone_CPP\\SmartPark.cpp" -o "build\\smartpark_cpp.exe"
+            goto run
+          )
+          cl /nologo /std:c++17 /EHsc /O2 /Fo"build\\\\" "Standalone_CPP\\SmartPark.cpp" /Fe"build\\smartpark_cpp.exe"
+          :run
+          if errorlevel 1 exit /b 1
+          cd /d "%~dp0Standalone_CPP"
+          "..\\build\\smartpark_cpp.exe"
+          pause
+          ''')
+              (out/'README.md').write_text('''# SmartPark TRACE — DSA Final Project
+
+          Riphah International University, Islamabad | Data Structures & Algorithms | AI/3-1
+
+          **Team:** Muhammad Salman (72373) · Shaheryar Khan (72775) · Shan (72387)
+
+          The final submission contains two separate implementations: the standalone C++ project and the Flask/C++ website.
+
+          ## Project structure
+
+          - [Standalone_CPP/SmartPark.cpp](Standalone_CPP/SmartPark.cpp) — standalone source from the latest archive's Project CPP folder.
+          - [FullStack_Web](FullStack_Web/) — C++ backend, Flask server, HTML/CSS/JS frontend, dependencies and Windows scripts.
+          - [Documentation](Documentation/) — final approved proposal, project report, presentation and AI disclosure from the latest archive.
+          - [Testing](Testing/) — website test scripts included in the archive.
+          - [Previews](Previews/) — desktop and mobile screenshots included in the archive.
+
+          ## Run locally on Windows
+
+          Install a C++17 compiler (g++ or Visual Studio Build Tools) and Python 3.
+
+          - Console: run `run_cpp.bat`.
+          - Website: run `setup_website.bat`, then `run_website.bat`; visit http://127.0.0.1:5000.
+
+          Runtime data and credentials must be created locally; the two implementations do not share live data.
+
+          ## Submission documents
+
+          - [Approved proposal](Documentation/approved-proposal.pdf)
+          - [Final report](Documentation/project-report.pdf)
+          - [Presentation](Documentation/presentation.pptx)
+          - [AI disclosure](Documentation/ai-disclosure.pdf)
+
+          ## Cleanup
+
+          The latest archive is the source of truth. The older bundled standalone source inside the website package, duplicate historical documents, generated builds, virtual environments, caches and local data/credentials are excluded. No archive-provided programs were executed during import. Source and submission files were extracted without editing; only the root README, ignore rules and console launcher were created for the clean layout. Runtime and integration tests have not been rerun.
+          ''')
+              # Do not execute any code extracted from the archive.
+              subprocess.run(['git','rm','-r','--ignore-unmatch','.'],check=True,cwd=root)
+              for p in out.iterdir():
+                  target=root/p.name
+                  if p.is_dir(): shutil.copytree(p,target,dirs_exist_ok=True)
+                  else: shutil.copy2(p,target)
+          PY
+          git add -A
+          git diff --cached --stat
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Import clean latest SmartPark TRACE final submission"
+          git push origin HEAD:refs/heads/cleanup/smartpark-final-20261216
