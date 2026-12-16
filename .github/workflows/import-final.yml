@@ -1,0 +1,66 @@
+name: Import final SmartPark archive
+on:
+  push:
+    branches: [cleanup/final-project-2026-12-16]
+    paths: ['.github/workflows/import-final.yml']
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Extract and organize
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v unrar >/dev/null; then sudo apt-get update && sudo apt-get install -y unrar; fi
+          mkdir -p "$RUNNER_TEMP/smartpark-archive" "$RUNNER_TEMP/smartpark-clean"
+          unrar x -o- "DSA Project Smart Park Trace_72373_72775_72387.rar" "$RUNNER_TEMP/smartpark-archive/"
+          python3 - <<'PY'
+          import os, shutil
+          from pathlib import Path
+          tmp=Path(os.environ['RUNNER_TEMP'])
+          source=tmp/'smartpark-archive'/'DSA Project Smart Park Trace_72373_72775_72387'
+          clean=tmp/'smartpark-clean'
+          web=source/'Project Website'/'Smart Park Trace DSA Project'/'72373_72775_72387'
+          def copy(src,dst):
+              assert src.is_file() and not src.is_symlink(),src
+              dst.parent.mkdir(parents=True,exist_ok=True)
+              shutil.copyfile(src,dst)
+          docs={'AI_Disclosure.pdf':'AI_Disclosure.pdf','Approved Proposal.pdf':'Approved_Proposal.pdf','Presentation.pptx':'Presentation.pptx','Report.pdf':'Project_Report.pdf'}
+          for old,new in docs.items():
+              copy(source/'Documentation'/('72373_72775_72387_'+old),clean/'Documentation'/new)
+          copy(source/'Project CPP'/'Smart Park Trace Project.cpp',clean/'Standalone_CPP'/'SmartPark.cpp')
+          for sub,ext in [('backend',{'.cpp','.h','.inc'}),('frontend',{'.css','.html','.js'}),('server',{'.py'}),('vendor',{'.txt'})]:
+              for f in (web/'FullStack_Web'/sub).iterdir():
+                  if f.is_file() and f.suffix in ext:
+                      copy(f,clean/'FullStack_Web'/sub/f.name)
+          for name in ['.gitignore','requirements.txt','README.md','compile_bridge.bat','detect_cpp_compiler.bat','run_smartpark.bat','setup_windows.bat']:
+              copy(web/'FullStack_Web'/name,clean/'FullStack_Web'/name)
+          for name in ['run_website.bat','setup_website.bat']:
+              copy(web/name,clean/name)
+          for name in ['desktop_ccp.png','mobile_ccp.png']:
+              copy(web/'Previews'/name,clean/'Previews'/name)
+          (clean/'FullStack_Web'/'data').mkdir()
+          (clean/'FullStack_Web'/'data'/'.gitkeep').touch()
+          (clean/'Standalone_CPP'/'data').mkdir()
+          (clean/'Standalone_CPP'/'data'/'.gitkeep').touch()
+          (clean/'.gitignore').write_text('.venv/\nvenv/\n__pycache__/\n*.py[cod]\n*.exe\n*.obj\n*.o\nbuild/\n.env\n.env.*\n.vercel/\n*.rar\n*.zip\n*.sqlite*\n**/data/*\n!**/data/.gitkeep\n')
+          (clean/'README.md').write_text('# SmartPark TRACE | DSA Final Project\n\nData Structures and Algorithms (CS-210) | BS Artificial Intelligence\n\nTeam: Muhammad Salman (72373), Shaheryar Khan (72775), Shan Shahid (72387).\n\n## Repository structure\n\n- `Standalone_CPP/`: final standalone C++ project from the submitted Project CPP folder.\n- `FullStack_Web/`: web frontend, Flask server, C++ backend and Windows setup scripts.\n- `Documentation/`: approved proposal, final report, presentation and AI disclosure.\n- `Previews/`: desktop and mobile screenshots supplied with the project.\n\n## Run locally\n\nFor the web project, see [web setup](FullStack_Web/README.md). On Windows run `setup_website.bat` then `run_website.bat`. The standalone source is independent of the web backend; compile `Standalone_CPP/SmartPark.cpp` with a compatible C++ compiler.\n\n## Repository hygiene\n\nThe original submission archive, virtual environment, generated binaries, build objects and runtime databases/configuration are not included in the clean source tree. The web source directory and relative asset paths are preserved.\n')
+          print('Prepared',sum(p.is_file() for p in clean.rglob('*')),'files')
+          PY
+          git rm -r --ignore-unmatch .
+          cp -a "$RUNNER_TEMP/smartpark-clean/." .
+          git add -A
+          git diff --cached --stat
+      - name: Commit cleaned source to review branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'refactor: replace old DSA project with latest clean submission'
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push origin HEAD:refs/heads/cleanup/final-project-2026-12-16
