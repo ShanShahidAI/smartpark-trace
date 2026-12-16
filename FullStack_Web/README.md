@@ -1,29 +1,25 @@
-# SmartPark TRACE — Full-Stack Web Version
+# SmartPark TRACE — Web application
 
-This directory contains the **separate website implementation** of SmartPark TRACE. Its frontend talks to a Flask server, which uses the compiled C++ bridge.
+Independent Flask HTTP adapter, C++ DSA engine and HTML/CSS/JavaScript frontend. SQLite supports local history and reporting.
 
-## Structure
+## Windows
+Run `setup_windows.bat` then `run_smartpark.bat` from this directory, and open http://127.0.0.1:5000.
 
-- `backend/` — C++ data structures, models, allocation engine, and bridge
-- `server/` — Flask API, admin authentication and history/database logic
-- `frontend/` — dashboard interface and visualizations
-- `vendor/` — third-party licensing notices
-- `requirements.txt` — Python requirements
-- `compile_bridge.bat`, `setup_windows.bat`, `run_smartpark.bat` — Windows build, setup and launch scripts
+## Linux/macOS (local development)
+```bash
+cd FullStack_Web
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+mkdir -p build data
+g++ -std=c++17 -O2 -Ibackend backend/*.cpp -o build/smartpark_bridge
+python server/app.py
+```
 
-## Windows setup
+The server expects the native bridge at `build/smartpark_bridge` (or `build/smartpark_bridge.exe` on Windows). Override with `SMARTPARK_CPP_BRIDGE` when appropriate. Set `SMARTPARK_DATA_DIR` to a writable directory if necessary.
 
-From the **repository root**, first run `setup_website.bat`, then `run_website.bat`. These scripts change into `FullStack_Web/` and execute the corresponding scripts here.
+## Tests
+From repository root, run `python Testing/run_ccp_tests.py --bridge FullStack_Web/build/smartpark_bridge` (append .exe on Windows). The optional browser smoke test requires Playwright and Chromium.
 
-Or, within this directory, run `setup_windows.bat` once, followed by `run_smartpark.bat`. Python 3 and a working C++17 compiler are required.
-
-Open **http://127.0.0.1:5000** after the Flask server starts.
-
-## Important notes
-
-- This is not the same running process or storage as the standalone C++ version.
-- Runtime admin credentials, SQLite databases, session secrets and generated executables should be local, not committed to GitHub.
-- Previous project test results are documented in [../TEST_REPORT.md](../TEST_REPORT.md); **these tests have not been rerun during folder reorganization**.
-- [Original uploaded web README](ORIGINAL_README.md) retained for historical reference.
-
-[Repository overview](../README.md) · [Documentation](../Documentation/)
+## Hosting
+A serverless host needs a compatible native bridge and an appropriate strategy for writable state and persistence; this local setup does not establish production compatibility. Runtime state and secrets must not be committed.
