@@ -1,0 +1,36 @@
+name: Verify SmartPark source
+on:
+  push:
+    branches: [cleanup/final-project-2026-12-16]
+    paths: ['.github/workflows/verify-clean.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Compile latest standalone and web bridge
+        run: |
+          mkdir -p /tmp/smartpark-check
+          g++ -std=c++17 -O2 Standalone_CPP/SmartPark.cpp -o /tmp/smartpark-check/standalone
+          g++ -std=c++17 -O2 -IFullStack_Web/backend FullStack_Web/backend/*.cpp -o /tmp/smartpark-check/bridge
+      - name: Run C++ bridge integration tests
+        run: python3 Testing/run_ccp_tests.py --bridge /tmp/smartpark-check/bridge
+      - name: Check Python and JavaScript syntax
+        run: |
+          python3 -m compileall -q FullStack_Web/server Testing
+          for f in FullStack_Web/frontend/*.js; do node --check "$f"; done
+      - name: Verify Flask import and static routes
+        run: |
+          python3 -m pip install -r FullStack_Web/requirements.txt
+          cd FullStack_Web/server
+          SMARTPARK_CPP_BRIDGE=/tmp/smartpark-check/bridge SMARTPARK_DATA_DIR=/tmp/smartpark-check/data python3 - <<'PY'
+          from app import app
+          c=app.test_client()
+          assert c.get('/static/style.css').status_code==200
+          assert c.get('/').status_code in (200,302,303)
+          print('Flask import and static routes OK')
+          PY
