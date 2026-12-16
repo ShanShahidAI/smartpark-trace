@@ -12,7 +12,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 mkdir -p build data
-g++ -std=c++17 -O2 -Ibackend backend/*.cpp -o build/smartpark_bridge
+bash compile_bridge.sh
 python server/app.py
 ```
 
@@ -23,3 +23,6 @@ From repository root, run `python Testing/run_ccp_tests.py --bridge FullStack_We
 
 ## Hosting
 A serverless host needs a compatible native bridge and an appropriate strategy for writable state and persistence; this local setup does not establish production compatibility. Runtime state and secrets must not be committed.
+
+## C++ source layout
+See [backend module guide](backend/README.md).

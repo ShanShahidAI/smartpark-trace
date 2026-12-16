@@ -21,6 +21,36 @@ SmartPark TRACE contains two independent parking management implementations: a s
 | [Testing](Testing/) | C++ bridge regression and browser smoke tests |
 | [Previews](Previews/) | Desktop and mobile screenshots supplied with the project |
 
+## Detailed folder layout
+
+```text
+smartpark-trace/
+├── Standalone_CPP/       # Independent C++ application and data
+├── FullStack_Web/
+│   ├── backend/          # Native C++ DSA engine
+│   │   ├── trees/
+│   │   ├── linear/
+│   │   ├── algorithms/
+│   │   ├── parking/
+│   │   ├── billing/
+│   │   ├── analytics/
+│   │   ├── ccp/
+│   │   └── bridge/
+│   ├── frontend/        # HTML, CSS, JavaScript
+│   ├── server/          # Flask, authentication and history
+│   ├── data/            # Separate runtime storage
+│   └── vendor/          # Third-party license
+├── Documentation/
+│   ├── proposal/
+│   ├── report/
+│   ├── presentation/
+│   └── disclosure/
+├── Testing/
+└── Previews/
+```
+
+See the [C++ module guide](FullStack_Web/backend/README.md) and the [submission document index](Documentation/README.md). Root launchers and Flask/frontend paths remain unchanged.
+
 ## Quick start
 
 **Windows:** Install Python 3 and a C++17 compiler (MinGW-w64 or Visual Studio C++ Build Tools).

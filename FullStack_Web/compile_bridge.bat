@@ -3,17 +3,17 @@ setlocal
 cd /d "%~dp0"
 if not exist "build" mkdir "build"
 echo Building SmartPark C++ API engine...
-set "SOURCES=backend\web_bridge.cpp backend\Vehicle.cpp backend\ParkingSlot.cpp backend\ParkingLot.cpp backend\LinkedList.cpp backend\VehicleQueue.cpp backend\VehicleStack.cpp backend\PriorityQueue.cpp backend\Search.cpp backend\Sort.cpp backend\FeeCalculator.cpp backend\DoublyLinkedList.cpp backend\CircularLinkedList.cpp backend\DynamicVehicleArray.cpp backend\ParkingSystem.cpp backend\BST.cpp backend\AVLTree.cpp"
+set "SOURCES=backend\bridge\web_bridge.cpp backend\parking\Vehicle.cpp backend\parking\ParkingSlot.cpp backend\parking\ParkingLot.cpp backend\linear\LinkedList.cpp backend\linear\VehicleQueue.cpp backend\linear\VehicleStack.cpp backend\linear\PriorityQueue.cpp backend\algorithms\Search.cpp backend\algorithms\Sort.cpp backend\billing\FeeCalculator.cpp backend\linear\DoublyLinkedList.cpp backend\linear\CircularLinkedList.cpp backend\linear\DynamicVehicleArray.cpp backend\parking\ParkingSystem.cpp backend\trees\BST.cpp backend\trees\AVLTree.cpp"
 call "%~dp0detect_cpp_compiler.bat"
 if errorlevel 1 goto no_compiler
 where g++ >nul 2>nul
 if not errorlevel 1 (
-    g++ -std=c++17 -O2 -Ibackend %SOURCES% -o "build\smartpark_bridge.exe"
+    g++ -std=c++17 -O2 -Ibackend/trees -Ibackend/linear -Ibackend/algorithms -Ibackend/parking -Ibackend/billing -Ibackend/analytics -Ibackend/ccp -Ibackend/bridge %SOURCES% -o "build\smartpark_bridge.exe"
     goto result
 )
 where cl >nul 2>nul
 if not errorlevel 1 (
-    cl /nologo /std:c++17 /EHsc /O2 /Ibackend /Fo"build\\" %SOURCES% /Fe"build\smartpark_bridge.exe"
+    cl /nologo /std:c++17 /EHsc /O2 /Ibackend\trees /Ibackend\linear /Ibackend\algorithms /Ibackend\parking /Ibackend\billing /Ibackend\analytics /Ibackend\ccp /Ibackend\bridge /Fo"build\\" %SOURCES% /Fe"build\smartpark_bridge.exe"
     goto result
 )
 goto no_compiler
