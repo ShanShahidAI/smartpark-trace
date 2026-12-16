@@ -1,29 +1,20 @@
-# SmartPark TRACE — Full-Stack Web Version
+# SmartPark TRACE — DSA + Complex Computing
 
-This directory contains the **separate website implementation** of SmartPark TRACE. Its frontend talks to a Flask server, which uses the compiled C++ bridge.
+**Riphah International University, Islamabad** · **Instructor: Sir Mueed Ahmad**  
+**Members:** Muhammad Salman (72373), Shaheryar Khan (72775), Shan (72387)
 
-## Structure
+Two independent deliverables (no shared runtime parking data):
 
-- `backend/` — C++ data structures, models, allocation engine, and bridge
-- `server/` — Flask API, admin authentication and history/database logic
-- `frontend/` — dashboard interface and visualizations
-- `vendor/` — third-party licensing notices
-- `requirements.txt` — Python requirements
-- `compile_bridge.bat`, `setup_windows.bat`, `run_smartpark.bat` — Windows build, setup and launch scripts
+- `Standalone_CPP/SmartPark.cpp`: one complete C++17 source file, menu-based admin login; **Menu 20: Smart Safety & Groups**. The source contains the raw CCP data structures inline; Windows launch `run_cpp.bat`.
+- `FullStack_Web/`: separate Flask admin website, C++ bridge, SQLite reporting, premium frontend and **Smart Safety & Groups** page. Run `setup_website.bat` and `run_website.bat` on Windows, then visit `http://127.0.0.1:5000`.
 
-## Windows setup
+The new C++ functionality includes plate-AVL walking search, raw BFS evacuation routing, VIP provisional reservation + rollback, 3/4-car convoy sliding windows, linked group queue and emergency admission lock. Existing 1–9 phase functionality remains included (slot rules, building/floor plans, roads, queue, billing, history, rates, admin login).
 
-From the **repository root**, first run `setup_website.bat`, then `run_website.bat`. These scripts change into `FullStack_Web/` and execute the corresponding scripts here.
+Files included:
+- `Documentation/CCP_IMPLEMENTATION_GUIDE.md` — algorithms, method signatures, persistence, limitations, complexity, and viva notes.
+- `Documentation/Complex_Computing_Proposal_Paragraph.txt` — copyable CCP proposal paragraph.
+- `Testing/run_ccp_tests.py` — automated C++ bridge regression checks.
 
-Or, within this directory, run `setup_windows.bat` once, followed by `run_smartpark.bat`. Python 3 and a working C++17 compiler are required.
+**Test execution (optional development tooling):** `python Testing/run_ccp_tests.py --bridge /path/to/smartpark_bridge`
 
-Open **http://127.0.0.1:5000** after the Flask server starts.
-
-## Important notes
-
-- This is not the same running process or storage as the standalone C++ version.
-- Runtime admin credentials, SQLite databases, session secrets and generated executables should be local, not committed to GitHub.
-- Previous project test results are documented in [../TEST_REPORT.md](../TEST_REPORT.md); **these tests have not been rerun during folder reorganization**.
-- [Original uploaded web README](ORIGINAL_README.md) retained for historical reference.
-
-[Repository overview](../README.md) · [Documentation](../Documentation/)
+**Important:** The new CCP algorithms use raw arrays/pointers; some older approved DSA/reporting modules retain STL. This update is *not* a full STL removal from the pre-existing project. A software evacuation graph does not replace physical safety procedures.
